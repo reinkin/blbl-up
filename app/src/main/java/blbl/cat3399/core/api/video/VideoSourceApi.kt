@@ -318,11 +318,10 @@ internal object VideoApiGateway {
                     } catch (_: Throwable) {
                         null
                     }
-                val needsRemote =
-                    base == null ||
-                        !base.hasPlayableStream() ||
-                        (base.availableVideoQns().maxOrNull() ?: 0) < maxOf(request.qn, 80)
-                if (needsRemote) {
+                if (base == null ||
+                    !base.hasPlayableStream() ||
+                    (base.availableVideoQns().maxOrNull() ?: 0) < maxOf(request.qn, 80)
+                ) {
                     MxdHighQualityResolver.resolvePgcPlayStream(request = request, base = base)
                         ?: base
                         ?: error("pgc_play_url_empty")
