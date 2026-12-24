@@ -10,6 +10,10 @@ on:
         description: "Release notes/changelog (optional; supports multiline)"
         required: false
         default: ""
+      target_abi:
+        description: "Target ABI filter (e.g. armeabi-v7a, arm64-v8a; empty for universal)"
+        required: false
+        default: "armeabi-v7a"
 
 permissions:
   contents: write
@@ -35,7 +39,13 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PversionName=${{ inputs.version_name }} -PversionCode=${{ github.run_number }}
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -Dkotlin.daemon.jvmargs=-Xmx4096m"
+        run: |
+          ABI_ARG=""
+          if [ -n "${{ inputs.target_abi }}" ]; then
+            ABI_ARG="-PtargetAbi=${{ inputs.target_abi }}"
+          fi
+          ./gradlew assembleRelease -PversionName=${{ inputs.version_name }} -PversionCode=${{ github.run_number }} $ABI_ARG
       - name: Upload release APK to R2 (optional)
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}

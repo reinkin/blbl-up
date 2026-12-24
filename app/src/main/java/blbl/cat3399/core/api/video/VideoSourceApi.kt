@@ -303,7 +303,34 @@ internal object VideoApiGateway {
 
     suspend fun archiveRelated(request: ArchiveRelatedRequest): ArchiveRelatedPage = sources.archiveRelated(request)
 
-    suspend fun playUrl(request: VideoPlayRequest): VideoPlayStream = sources.playUrl(request)
+    suspend fun playUrl(request: VideoPlayRequest): VideoPlayStream =
+        when (request.kind) {
+            VideoPlayKind.UGC -> {
+                val base = sources.playUrl(request)
+                MxdHighQualityResolver.enhanceUgcPlayStream(base = base, request = request)
+            }
+            VideoPlayKind.PGC -> {
+                val base =
+                    try {
+                        sources.playUrl(request)
+                    } catch (t: kotlinx.coroutines.CancellationException) {
+                        throw t
+                    } catch (_: Throwable) {
+                        null
+                    }
+                val needsRemote =
+                    base == null ||
+                        !base.hasPlayableStream() ||
+                        (base.availableVideoQns().maxOrNull() ?: 0) < maxOf(request.qn, 80)
+                if (needsRemote) {
+                    MxdHighQualityResolver.resolvePgcPlayStream(request = request, base = base)
+                        ?: base
+                        ?: error("pgc_play_url_empty")
+                } else {
+                    base
+                }
+            }
+        }
 
     suspend fun playerInfo(request: VideoPlayerInfoRequest): VideoPlayerInfo = sources.playerInfo(request)
 

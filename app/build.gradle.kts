@@ -23,6 +23,13 @@ android {
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
         versionName = project.findProperty("versionName") as String? ?: "0.1.0"
 
+        val targetAbi = propOrEnv("targetAbi")
+        if (!targetAbi.isNullOrBlank()) {
+            ndk {
+                abiFilters += targetAbi.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            }
+        }
+
         vectorDrawables {
             useSupportLibrary = true
         }
