@@ -279,6 +279,18 @@ class SettingsRenderer(
 
             "播放设置" ->
                 listOf(
+                    SettingEntry(
+                        SettingId.MxdHqEnabled,
+                        "高画质与番剧解析 (mxd)",
+                        if (prefs.mxdHqEnabled) "开" else "关",
+                        "使用 mxd 后端增强 UGC 高画质与番剧取流",
+                    ),
+                    SettingEntry(
+                        SettingId.MxdHqBaseUrl,
+                        "mxd 解析后端地址",
+                        prefs.mxdHqBaseUrl,
+                        "默认 ${blbl.cat3399.core.prefs.AppPrefs.DEFAULT_MXD_HQ_BASE_URL}",
+                    ),
                     SettingEntry(SettingId.PlayerPreferredQn, "默认画质", SettingsText.qnText(prefs.playerPreferredQn), null),
                     SettingEntry(
                         SettingId.PlayerPreferredQnPortrait,

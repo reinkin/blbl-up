@@ -25,11 +25,17 @@ internal object MxdHighQualityResolver {
     private const val DEFAULT_TARGET_QN = 120
     private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
-    @Volatile
-    var enabled: Boolean = true
+    var enabled: Boolean
+        get() = runCatching { BiliClient.prefs.mxdHqEnabled }.getOrDefault(true)
+        set(value) {
+            runCatching { BiliClient.prefs.mxdHqEnabled = value }
+        }
 
-    @Volatile
-    var baseUrl: String = DEFAULT_BASE_URL
+    var baseUrl: String
+        get() = runCatching { BiliClient.prefs.mxdHqBaseUrl }.getOrDefault(DEFAULT_BASE_URL)
+        set(value) {
+            runCatching { BiliClient.prefs.mxdHqBaseUrl = value }
+        }
 
     private val mapper = WebVideoMapper(BiliApiSource.WEB)
 

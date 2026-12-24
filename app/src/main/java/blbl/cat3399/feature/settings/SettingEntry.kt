@@ -42,6 +42,8 @@ enum class SettingId(
     MainMyVisibleTabs("main_my_visible_tabs"),
 
     // 播放设置
+    MxdHqEnabled("mxd_hq_enabled"),
+    MxdHqBaseUrl("mxd_hq_base_url"),
     PlayerPreferredQn("player_preferred_qn"),
     PlayerPreferredQnPortrait("player_preferred_qn_portrait"),
     PlayerPreferredAudioId("player_preferred_audio_id"),

@@ -1,4 +1,4 @@
-﻿package blbl.cat3399.feature.settings
+package blbl.cat3399.feature.settings
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -743,6 +743,12 @@ class SettingsInteractionHandler(
                 evictNetworkConnections()
                 renderer.refreshSection(entry.id)
             }
+            SettingId.MxdHqEnabled -> {
+                prefs.mxdHqEnabled = !prefs.mxdHqEnabled
+                AppToast.show(activity, "高画质与番剧解析 (mxd)：${if (prefs.mxdHqEnabled) "开" else "关"}")
+                renderer.refreshSection(entry.id)
+            }
+            SettingId.MxdHqBaseUrl -> showMxdHqBaseUrlDialog(state.currentSectionIndex, entry.id)
             SettingId.GaiaVgate -> showGaiaVgateDialog(state.currentSectionIndex, entry.id)
             SettingId.ClearCache -> showClearCacheDialog(state.currentSectionIndex, entry.id)
             SettingId.ConfigTransfer -> showConfigTransferDialog()
@@ -2615,6 +2621,40 @@ class SettingsInteractionHandler(
         }
 
         Controller().showManager()
+    }
+
+    private fun showMxdHqBaseUrlDialog(sectionIndex: Int, focusId: SettingId) {
+        val prefs = BiliClient.prefs
+        AppPopup.input(
+            context = activity,
+            title = "mxd 解析后端地址",
+            initial = prefs.mxdHqBaseUrl,
+            hint = "例如 http://mxd.indevs.in",
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI,
+            minLines = 1,
+            positiveText = "保存",
+            negativeText = "取消",
+            neutralText = "重置默认",
+            validate = { text ->
+                val url = text.trim()
+                if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                    AppToast.show(activity, "地址须以 http:// 或 https:// 开头")
+                    false
+                } else {
+                    true
+                }
+            },
+            onPositive = { text ->
+                prefs.mxdHqBaseUrl = text.trim().trimEnd('/')
+                AppToast.show(activity, "已保存 mxd 后端地址")
+                renderer.showSection(sectionIndex, focusId = focusId)
+            },
+            onNeutral = {
+                prefs.mxdHqBaseUrl = blbl.cat3399.core.prefs.AppPrefs.DEFAULT_MXD_HQ_BASE_URL
+                AppToast.show(activity, "已重置为默认地址")
+                renderer.showSection(sectionIndex, focusId = focusId)
+            },
+        )
     }
 
     private fun showUserAgentDialog(sectionIndex: Int, focusId: SettingId) {

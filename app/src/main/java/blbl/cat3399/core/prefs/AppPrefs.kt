@@ -1,4 +1,4 @@
-﻿package blbl.cat3399.core.prefs
+package blbl.cat3399.core.prefs
 
 import android.content.Context
 import android.provider.Settings
@@ -154,6 +154,14 @@ class AppPrefs(context: Context) {
     var ipv4OnlyEnabled: Boolean
         get() = prefs.getBoolean(KEY_IPV4_ONLY_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_IPV4_ONLY_ENABLED, value).apply()
+
+    var mxdHqEnabled: Boolean
+        get() = prefs.getBoolean(KEY_MXD_HQ_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_MXD_HQ_ENABLED, value).apply()
+
+    var mxdHqBaseUrl: String
+        get() = prefs.getString(KEY_MXD_HQ_BASE_URL, null)?.trim()?.takeIf { it.isNotBlank() } ?: DEFAULT_MXD_HQ_BASE_URL
+        set(value) = prefs.edit().putString(KEY_MXD_HQ_BASE_URL, value.trim().trimEnd('/').ifBlank { DEFAULT_MXD_HQ_BASE_URL }).apply()
 
     var deviceBuvid: String
         get() = prefs.getString(KEY_DEVICE_BUVID, null) ?: generateBuvid().also { prefs.edit().putString(KEY_DEVICE_BUVID, it).apply() }
@@ -1042,6 +1050,9 @@ class AppPrefs(context: Context) {
         private const val KEY_UA = "ua"
         private const val KEY_API_SOURCE = "api_source"
         private const val KEY_IPV4_ONLY_ENABLED = "ipv4_only_enabled"
+        private const val KEY_MXD_HQ_ENABLED = "mxd_hq_enabled"
+        private const val KEY_MXD_HQ_BASE_URL = "mxd_hq_base_url"
+        const val DEFAULT_MXD_HQ_BASE_URL = "http://mxd.indevs.in"
         private const val KEY_DEVICE_BUVID = "device_buvid"
         private const val KEY_DEVICE_UUID = "device_uuid"
         private const val KEY_BUVID_ACTIVATED_MID = "buvid_activated_mid"
