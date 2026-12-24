@@ -163,6 +163,10 @@ class AppPrefs(context: Context) {
         get() = prefs.getString(KEY_MXD_HQ_BASE_URL, null)?.trim()?.takeIf { it.isNotBlank() } ?: DEFAULT_MXD_HQ_BASE_URL
         set(value) = prefs.edit().putString(KEY_MXD_HQ_BASE_URL, value.trim().trimEnd('/').ifBlank { DEFAULT_MXD_HQ_BASE_URL }).apply()
 
+    var recordPlaybackHistory: Boolean
+        get() = prefs.getBoolean(KEY_RECORD_PLAYBACK_HISTORY, true)
+        set(value) = prefs.edit().putBoolean(KEY_RECORD_PLAYBACK_HISTORY, value).apply()
+
     var deviceBuvid: String
         get() = prefs.getString(KEY_DEVICE_BUVID, null) ?: generateBuvid().also { prefs.edit().putString(KEY_DEVICE_BUVID, it).apply() }
         set(value) = prefs.edit().putString(KEY_DEVICE_BUVID, value.trim()).apply()
@@ -1053,6 +1057,7 @@ class AppPrefs(context: Context) {
         private const val KEY_MXD_HQ_ENABLED = "mxd_hq_enabled"
         private const val KEY_MXD_HQ_BASE_URL = "mxd_hq_base_url"
         const val DEFAULT_MXD_HQ_BASE_URL = "http://mxd.indevs.in"
+        private const val KEY_RECORD_PLAYBACK_HISTORY = "record_playback_history"
         private const val KEY_DEVICE_BUVID = "device_buvid"
         private const val KEY_DEVICE_UUID = "device_uuid"
         private const val KEY_BUVID_ACTIVATED_MID = "buvid_activated_mid"

@@ -2257,6 +2257,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun shouldReportHistoryNow(): Boolean {
+        if (!BiliClient.prefs.recordPlaybackHistory) return false
         if (!BiliClient.cookies.hasSessData()) return false
         val csrf = BiliClient.cookies.getCookieValue("bili_jct").orEmpty().trim()
         if (csrf.isBlank()) return false
@@ -2285,6 +2286,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun shouldReportWebHeartbeatNow(): Boolean {
+        if (!BiliClient.prefs.recordPlaybackHistory) return false
         if (!BiliClient.cookies.hasSessData()) return false
         val csrf = BiliClient.cookies.getCookieValue("bili_jct").orEmpty().trim()
         if (csrf.isBlank()) return false

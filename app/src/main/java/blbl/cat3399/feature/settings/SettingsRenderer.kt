@@ -291,6 +291,12 @@ class SettingsRenderer(
                         prefs.mxdHqBaseUrl,
                         "默认 ${blbl.cat3399.core.prefs.AppPrefs.DEFAULT_MXD_HQ_BASE_URL}",
                     ),
+                    SettingEntry(
+                        SettingId.RecordPlaybackHistory,
+                        "记录播放历史",
+                        if (prefs.recordPlaybackHistory) "开" else "关",
+                        "关闭后停止向 B 站上报播放进度与观看历史（历史页顶部也可切换）",
+                    ),
                     SettingEntry(SettingId.PlayerPreferredQn, "默认画质", SettingsText.qnText(prefs.playerPreferredQn), null),
                     SettingEntry(
                         SettingId.PlayerPreferredQnPortrait,

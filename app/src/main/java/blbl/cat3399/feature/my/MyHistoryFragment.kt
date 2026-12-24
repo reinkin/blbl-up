@@ -1,11 +1,18 @@
 package blbl.cat3399.feature.my
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -63,11 +70,109 @@ class MyHistoryFragment : Fragment(), MyTabSwitchFocusTarget, RefreshKeyHandler 
     private var pendingFocusFirstItemAfterRefresh: Boolean = false
     private var dpadGridController: DpadGridController? = null
     private var viewportFillMonitor: GridViewportFillMonitor? = null
+    private var historyRecordToggleBtn: TextView? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentVideoGridBinding.inflate(inflater, container, false)
         AppLog.d("MyHistory", "onCreateView t=${SystemClock.uptimeMillis()}")
-        return binding.root
+        val ctx = inflater.context
+        val density = ctx.resources.displayMetrics.density
+        val padH = (12 * density).toInt()
+        val padV = (6 * density).toInt()
+        val marginH = (12 * density).toInt()
+        val marginV = (6 * density).toInt()
+
+        val root =
+            LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            }
+        val bar =
+            LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                setPadding(marginH, marginV, marginH, 0)
+            }
+        val toggle =
+            TextView(ctx).apply {
+                id = View.generateViewId()
+                isFocusable = true
+                isFocusableInTouchMode = false
+                isClickable = true
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setPadding(padH, padV, padH, padV)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                setOnClickListener {
+                    BiliClient.prefs.recordPlaybackHistory = !BiliClient.prefs.recordPlaybackHistory
+                    updateHistoryRecordToggleUi()
+                    val stateText = if (BiliClient.prefs.recordPlaybackHistory) "开" else "关"
+                    AppToast.show(ctx, "记录播放历史：$stateText")
+                }
+                setOnFocusChangeListener { _, _ -> updateHistoryRecordToggleUi() }
+                setOnKeyListener { _, keyCode, event ->
+                    if (event.action == KeyEvent.ACTION_DOWN) {
+                        when (keyCode) {
+                            KeyEvent.KEYCODE_DPAD_UP -> {
+                                focusSelectedMyTabIfAvailable()
+                                true
+                            }
+                            KeyEvent.KEYCODE_DPAD_DOWN -> {
+                                binding.recycler.requestFocus()
+                                true
+                            }
+                            KeyEvent.KEYCODE_DPAD_LEFT -> switchToPrevMyTabFromContentEdge()
+                            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                                switchToNextMyTabFromContentEdge()
+                                true
+                            }
+                            else -> false
+                        }
+                    } else {
+                        false
+                    }
+                }
+            }
+        historyRecordToggleBtn = toggle
+        updateHistoryRecordToggleUi()
+        bar.addView(toggle)
+        root.addView(bar)
+        root.addView(
+            binding.root,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
+        )
+        return root
+    }
+
+    private fun updateHistoryRecordToggleUi() {
+        val btn = historyRecordToggleBtn ?: return
+        val enabled = BiliClient.prefs.recordPlaybackHistory
+        val focused = btn.hasFocus()
+        val density = btn.resources.displayMetrics.density
+        btn.text = if (enabled) "记录播放历史：开（点击关闭）" else "记录播放历史：关（点击开启）"
+        btn.setTextColor(
+            when {
+                focused -> Color.WHITE
+                enabled -> Color.parseColor("#E6FFFFFF")
+                else -> Color.parseColor("#FFFFB74D")
+            },
+        )
+        btn.background =
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 8f * density
+                setColor(
+                    when {
+                        focused -> Color.parseColor("#FFFB7299")
+                        enabled -> Color.parseColor("#26FFFFFF")
+                        else -> Color.parseColor("#33FF9800")
+                    },
+                )
+                setStroke(
+                    ((if (focused) 2f else 1f) * density).toInt(),
+                    if (focused) Color.WHITE else Color.parseColor("#55FFFFFF"),
+                )
+            }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -131,6 +236,11 @@ class MyHistoryFragment : Fragment(), MyTabSwitchFocusTarget, RefreshKeyHandler 
                 callbacks =
                     object : DpadGridController.Callbacks {
                         override fun onTopEdge(): Boolean {
+                            val btn = historyRecordToggleBtn
+                            if (btn != null && btn.visibility == View.VISIBLE) {
+                                btn.requestFocus()
+                                return true
+                            }
                             focusSelectedMyTabIfAvailable()
                             return true
                         }
@@ -174,6 +284,7 @@ class MyHistoryFragment : Fragment(), MyTabSwitchFocusTarget, RefreshKeyHandler 
 
     override fun onResume() {
         super.onResume()
+        updateHistoryRecordToggleUi()
         (binding.recycler.layoutManager as? GridLayoutManager)?.spanCount = spanCountForWidth(resources)
         viewportFillMonitor?.scheduleCheck()
         maybeTriggerInitialLoad()
@@ -394,6 +505,7 @@ class MyHistoryFragment : Fragment(), MyTabSwitchFocusTarget, RefreshKeyHandler 
         dpadGridController = null
         viewportFillMonitor?.release()
         viewportFillMonitor = null
+        historyRecordToggleBtn = null
         _binding = null
         super.onDestroyView()
     }

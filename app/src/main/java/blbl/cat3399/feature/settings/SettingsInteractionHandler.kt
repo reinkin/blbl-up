@@ -749,6 +749,11 @@ class SettingsInteractionHandler(
                 renderer.refreshSection(entry.id)
             }
             SettingId.MxdHqBaseUrl -> showMxdHqBaseUrlDialog(state.currentSectionIndex, entry.id)
+            SettingId.RecordPlaybackHistory -> {
+                prefs.recordPlaybackHistory = !prefs.recordPlaybackHistory
+                AppToast.show(activity, "记录播放历史：${if (prefs.recordPlaybackHistory) "开" else "关"}")
+                renderer.refreshSection(entry.id)
+            }
             SettingId.GaiaVgate -> showGaiaVgateDialog(state.currentSectionIndex, entry.id)
             SettingId.ClearCache -> showClearCacheDialog(state.currentSectionIndex, entry.id)
             SettingId.ConfigTransfer -> showConfigTransferDialog()
