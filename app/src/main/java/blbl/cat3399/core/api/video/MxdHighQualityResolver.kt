@@ -23,6 +23,8 @@ internal object MxdHighQualityResolver {
     private const val TAG = "MxdHQ"
     private const val DEFAULT_BASE_URL = "http://mxd.indevs.in"
     private const val DEFAULT_TARGET_QN = 120
+    private const val PC_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
+    private const val BILI_REFERER = "https://www.bilibili.com/"
     private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
     var enabled: Boolean
@@ -147,11 +149,19 @@ internal object MxdHighQualityResolver {
     }
 
     private fun buildUserInfoJson(): JSONObject {
-        val mid = BiliClient.cookies.getCookieValue("DedeUserID")?.trim()?.toLongOrNull() ?: 0L
+        val mid = BiliClient.cookies.getCookieValue("DedeUserID")?.trim().orEmpty().ifBlank { "0" }
+        val csrf = BiliClient.cookies.getCookieValue("bili_jct")?.trim().orEmpty()
         val cookie = BiliClient.cookies.cookieHeaderFor("https://api.bilibili.com").orEmpty()
         return JSONObject()
+            .put("ua", PC_UA)
             .put("mid", mid)
+            .put("vip", 0)
+            .put("level", 6)
+            .put("money", 0)
             .put("cookie", cookie)
+            .put("csrf", csrf)
+            .put("face", "")
+            .put("name", "blbl")
     }
 
     private suspend fun postJson(
@@ -164,6 +174,8 @@ internal object MxdHighQualityResolver {
                     .url(endpoint)
                     .post(body.toString().toRequestBody(JSON_MEDIA_TYPE))
                     .header("Accept", "application/json")
+                    .header("User-Agent", PC_UA)
+                    .header("Referer", BILI_REFERER)
                     .build()
             httpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
@@ -239,15 +251,16 @@ internal object MxdHighQualityResolver {
             if (videoMap.isNotEmpty() || audioMap.isNotEmpty()) {
                 VideoDashStream(
                     durationMs = base.dash?.durationMs ?: remote.dash?.durationMs,
-                    videos = videoMap.values.sortedByDescending { it.qn },
-                    audios = audioMap.values.toList(),
+                    videos = videoMap.values.sortedByDescending { it.qn }.map { it.copy(urls = fixUrls(it.urls)) },
+                    audios = audioMap.values.map { it.copy(urls = fixUrls(it.urls)) },
                 )
             } else {
                 base.dash ?: remote.dash
             }
 
         val mergedProgressive =
-            if (base.progressive.isNotEmpty()) base.progressive else remote.progressive
+            (if (base.progressive.isNotEmpty()) base.progressive else remote.progressive)
+                .map { it.copy(urls = fixUrls(it.urls)) }
 
         return base.copy(
             durationMs = base.durationMs ?: remote.durationMs,
@@ -258,4 +271,7 @@ internal object MxdHighQualityResolver {
             resume = base.resume ?: remote.resume,
         )
     }
+
+    private fun fixUrls(urls: List<String>): List<String> =
+        urls.map { it.replace("-mirrorcosov.", "-mirrorcos.") }
 }
