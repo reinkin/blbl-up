@@ -43,7 +43,10 @@ enum class SettingId(
 
     // 播放设置
     MxdHqEnabled("mxd_hq_enabled"),
+    HqServerMode("hq_server_mode"),
+    HqAutoFallback("hq_auto_fallback"),
     MxdHqBaseUrl("mxd_hq_base_url"),
+    HqProbeServer("hq_probe_server"),
     RecordPlaybackHistory("record_playback_history"),
     PlayerPreferredQn("player_preferred_qn"),
     PlayerPreferredQnPortrait("player_preferred_qn_portrait"),

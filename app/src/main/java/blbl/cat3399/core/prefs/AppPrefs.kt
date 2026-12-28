@@ -163,6 +163,48 @@ class AppPrefs(context: Context) {
         get() = prefs.getString(KEY_MXD_HQ_BASE_URL, null)?.trim()?.takeIf { it.isNotBlank() } ?: DEFAULT_MXD_HQ_BASE_URL
         set(value) = prefs.edit().putString(KEY_MXD_HQ_BASE_URL, value.trim().trimEnd('/').ifBlank { DEFAULT_MXD_HQ_BASE_URL }).apply()
 
+    var hqServerMode: String
+        get() {
+            val saved = prefs.getString(KEY_HQ_SERVER_MODE, null)?.trim()?.lowercase()
+            if (saved == HQ_MODE_MXD || saved == HQ_MODE_BILIHELPER || saved == HQ_MODE_CUSTOM) return saved
+            val legacy = mxdHqBaseUrl.trim().trimEnd('/')
+            return when {
+                legacy.isBlank() || legacy.equals(DEFAULT_MXD_HQ_BASE_URL, ignoreCase = true) -> HQ_MODE_MXD
+                legacy.equals(DEFAULT_BILIHELPER_BASE_URL, ignoreCase = true) -> HQ_MODE_BILIHELPER
+                else -> HQ_MODE_CUSTOM
+            }
+        }
+        set(value) {
+            val normalized =
+                when (value.trim().lowercase()) {
+                    HQ_MODE_BILIHELPER -> HQ_MODE_BILIHELPER
+                    HQ_MODE_CUSTOM -> HQ_MODE_CUSTOM
+                    else -> HQ_MODE_MXD
+                }
+            prefs.edit().putString(KEY_HQ_SERVER_MODE, normalized).apply()
+        }
+
+    var hqCustomBaseUrl: String
+        get() {
+            val saved = prefs.getString(KEY_HQ_CUSTOM_BASE_URL, null)?.trim().orEmpty()
+            if (saved.isNotBlank()) return saved
+            val legacy = mxdHqBaseUrl.trim().trimEnd('/')
+            return if (
+                legacy.isNotBlank() &&
+                !legacy.equals(DEFAULT_MXD_HQ_BASE_URL, ignoreCase = true) &&
+                !legacy.equals(DEFAULT_BILIHELPER_BASE_URL, ignoreCase = true)
+            ) {
+                legacy
+            } else {
+                ""
+            }
+        }
+        set(value) = prefs.edit().putString(KEY_HQ_CUSTOM_BASE_URL, value.trim().trimEnd('/')).apply()
+
+    var hqAutoFallback: Boolean
+        get() = prefs.getBoolean(KEY_HQ_AUTO_FALLBACK, true)
+        set(value) = prefs.edit().putBoolean(KEY_HQ_AUTO_FALLBACK, value).apply()
+
     var recordPlaybackHistory: Boolean
         get() = prefs.getBoolean(KEY_RECORD_PLAYBACK_HISTORY, true)
         set(value) = prefs.edit().putBoolean(KEY_RECORD_PLAYBACK_HISTORY, value).apply()
@@ -1056,7 +1098,14 @@ class AppPrefs(context: Context) {
         private const val KEY_IPV4_ONLY_ENABLED = "ipv4_only_enabled"
         private const val KEY_MXD_HQ_ENABLED = "mxd_hq_enabled"
         private const val KEY_MXD_HQ_BASE_URL = "mxd_hq_base_url"
+        private const val KEY_HQ_SERVER_MODE = "hq_server_mode"
+        private const val KEY_HQ_CUSTOM_BASE_URL = "hq_custom_base_url"
+        private const val KEY_HQ_AUTO_FALLBACK = "hq_auto_fallback"
+        const val HQ_MODE_MXD = "mxd"
+        const val HQ_MODE_BILIHELPER = "bilihelper"
+        const val HQ_MODE_CUSTOM = "custom"
         const val DEFAULT_MXD_HQ_BASE_URL = "http://mxd.indevs.in"
+        const val DEFAULT_BILIHELPER_BASE_URL = "https://bilihelper.cv"
         private const val KEY_RECORD_PLAYBACK_HISTORY = "record_playback_history"
         private const val KEY_DEVICE_BUVID = "device_buvid"
         private const val KEY_DEVICE_UUID = "device_uuid"

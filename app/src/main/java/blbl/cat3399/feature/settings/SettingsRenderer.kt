@@ -281,21 +281,40 @@ class SettingsRenderer(
                 listOf(
                     SettingEntry(
                         SettingId.MxdHqEnabled,
-                        "高画质与番剧解析 (mxd)",
+                        "高画质与番剧解析",
                         if (prefs.mxdHqEnabled) "开" else "关",
-                        "使用 mxd 后端增强 UGC 高画质与番剧取流",
+                        "使用 MXD / BiliHelper 增强 UGC 高画质与番剧取流",
+                    ),
+                    SettingEntry(
+                        SettingId.HqServerMode,
+                        "解析服务器",
+                        blbl.cat3399.core.api.video.MxdHighQualityResolver.modeLabel(prefs.hqServerMode),
+                        blbl.cat3399.core.api.video.MxdHighQualityResolver.resolveBaseUrl(prefs.hqServerMode)
+                            .ifBlank { "未配置自定义地址" },
+                    ),
+                    SettingEntry(
+                        SettingId.HqAutoFallback,
+                        "失败自动回退备用",
+                        if (prefs.hqAutoFallback) "开" else "关",
+                        "主用失败或返回试看流时自动切换备用服务器",
                     ),
                     SettingEntry(
                         SettingId.MxdHqBaseUrl,
-                        "mxd 解析后端地址",
-                        prefs.mxdHqBaseUrl,
-                        "默认 ${blbl.cat3399.core.prefs.AppPrefs.DEFAULT_MXD_HQ_BASE_URL}",
+                        "自定义解析地址",
+                        prefs.hqCustomBaseUrl.ifBlank { "点击设置" },
+                        "仅在「自定义」模式下作为主用地址",
+                    ),
+                    SettingEntry(
+                        SettingId.HqProbeServer,
+                        "检测服务连通性与额度",
+                        "点击检测",
+                        blbl.cat3399.core.api.video.MxdHighQualityResolver.lastStatus,
                     ),
                     SettingEntry(
                         SettingId.RecordPlaybackHistory,
                         "记录播放历史",
                         if (prefs.recordPlaybackHistory) "开" else "关",
-                        "关闭后停止向 B 站上报播放进度与观看历史（历史页顶部也可切换）",
+                        "关闭后仅停止本应用向 B 站上报观看历史与播放进度",
                     ),
                     SettingEntry(SettingId.PlayerPreferredQn, "默认画质", SettingsText.qnText(prefs.playerPreferredQn), null),
                     SettingEntry(

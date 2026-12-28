@@ -745,10 +745,49 @@ class SettingsInteractionHandler(
             }
             SettingId.MxdHqEnabled -> {
                 prefs.mxdHqEnabled = !prefs.mxdHqEnabled
-                AppToast.show(activity, "高画质与番剧解析 (mxd)：${if (prefs.mxdHqEnabled) "开" else "关"}")
+                AppToast.show(activity, "高画质与番剧解析：${if (prefs.mxdHqEnabled) "开" else "关"}")
+                renderer.refreshSection(entry.id)
+            }
+            SettingId.HqServerMode -> {
+                val options =
+                    listOf(
+                        blbl.cat3399.core.prefs.AppPrefs.HQ_MODE_MXD to "MXD",
+                        blbl.cat3399.core.prefs.AppPrefs.HQ_MODE_BILIHELPER to "BiliHelper",
+                        blbl.cat3399.core.prefs.AppPrefs.HQ_MODE_CUSTOM to "自定义",
+                    )
+                val currentLabel = blbl.cat3399.core.api.video.MxdHighQualityResolver.modeLabel(prefs.hqServerMode)
+                showChoiceDialog(
+                    title = "解析服务器",
+                    items = options.map { it.second },
+                    current = currentLabel,
+                ) { selected ->
+                    val mode = options.firstOrNull { it.second == selected }?.first
+                        ?: blbl.cat3399.core.prefs.AppPrefs.HQ_MODE_MXD
+                    prefs.hqServerMode = mode
+                    AppToast.show(activity, "解析服务器：$selected")
+                    renderer.refreshSection(entry.id)
+                }
+            }
+            SettingId.HqAutoFallback -> {
+                prefs.hqAutoFallback = !prefs.hqAutoFallback
+                AppToast.show(activity, "失败自动回退备用：${if (prefs.hqAutoFallback) "开" else "关"}")
                 renderer.refreshSection(entry.id)
             }
             SettingId.MxdHqBaseUrl -> showMxdHqBaseUrlDialog(state.currentSectionIndex, entry.id)
+            SettingId.HqProbeServer -> {
+                AppToast.show(activity, "正在检测 ${blbl.cat3399.core.api.video.MxdHighQualityResolver.modeLabel(prefs.hqServerMode)}…")
+                activity.lifecycleScope.launch {
+                    val result = blbl.cat3399.core.api.video.MxdHighQualityResolver.probeServer(prefs.hqServerMode)
+                    blbl.cat3399.core.api.video.MxdHighQualityResolver.lastStatus = result.replace("\n", " | ")
+                    AppPopup.message(
+                        context = activity,
+                        title = "解析服务检测结果",
+                        message = result,
+                        positiveText = "确定",
+                    )
+                    renderer.refreshSection(entry.id)
+                }
+            }
             SettingId.RecordPlaybackHistory -> {
                 prefs.recordPlaybackHistory = !prefs.recordPlaybackHistory
                 AppToast.show(activity, "记录播放历史：${if (prefs.recordPlaybackHistory) "开" else "关"}")
@@ -2632,17 +2671,17 @@ class SettingsInteractionHandler(
         val prefs = BiliClient.prefs
         AppPopup.input(
             context = activity,
-            title = "mxd 解析后端地址",
-            initial = prefs.mxdHqBaseUrl,
-            hint = "例如 http://mxd.indevs.in",
+            title = "自定义解析地址",
+            initial = prefs.hqCustomBaseUrl.ifBlank { blbl.cat3399.core.prefs.AppPrefs.DEFAULT_BILIHELPER_BASE_URL },
+            hint = "例如 https://bilihelper.cv 或 http://mxd.indevs.in",
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI,
             minLines = 1,
             positiveText = "保存",
             negativeText = "取消",
-            neutralText = "重置默认",
+            neutralText = "清空",
             validate = { text ->
                 val url = text.trim()
-                if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                if (url.isNotBlank() && !url.startsWith("http://") && !url.startsWith("https://")) {
                     AppToast.show(activity, "地址须以 http:// 或 https:// 开头")
                     false
                 } else {
@@ -2650,13 +2689,16 @@ class SettingsInteractionHandler(
                 }
             },
             onPositive = { text ->
-                prefs.mxdHqBaseUrl = text.trim().trimEnd('/')
-                AppToast.show(activity, "已保存 mxd 后端地址")
+                val normalized = text.trim().trimEnd('/')
+                prefs.hqCustomBaseUrl = normalized
+                prefs.mxdHqBaseUrl = normalized
+                if (normalized.isNotBlank()) prefs.hqServerMode = blbl.cat3399.core.prefs.AppPrefs.HQ_MODE_CUSTOM
+                AppToast.show(activity, if (normalized.isNotBlank()) "已保存自定义地址并切换" else "已清空自定义地址")
                 renderer.showSection(sectionIndex, focusId = focusId)
             },
             onNeutral = {
-                prefs.mxdHqBaseUrl = blbl.cat3399.core.prefs.AppPrefs.DEFAULT_MXD_HQ_BASE_URL
-                AppToast.show(activity, "已重置为默认地址")
+                prefs.hqCustomBaseUrl = ""
+                AppToast.show(activity, "已清空自定义地址")
                 renderer.showSection(sectionIndex, focusId = focusId)
             },
         )
